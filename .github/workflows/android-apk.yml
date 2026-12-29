@@ -22,8 +22,83 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Set up Android SDK (platform 37.0 & build-tools 37.0.0)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_ROOT"
+          echo "Using Android SDK root: $SDK_ROOT"
+          java -version
+
+          # Locate existing sdkmanager on runner, or install cmdline-tools if missing
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            FOUND="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+            if [ -n "$FOUND" ] && [ -x "$FOUND" ]; then
+              SDKMANAGER="$FOUND"
+            fi
+          fi
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found; downloading Android command-line tools..."
+            TMP_ZIP="$(mktemp --suffix=.zip)"
+            curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o "$TMP_ZIP"
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            TMP_DIR="$(mktemp -d)"
+            unzip -q "$TMP_ZIP" -d "$TMP_DIR"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv "$TMP_DIR/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            rm -rf "$TMP_ZIP" "$TMP_DIR"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+
+          echo "sdkmanager path: $SDKMANAGER"
+          echo "sdkmanager version: $("$SDKMANAGER" --sdk_root="$SDK_ROOT" --version || echo 'unknown')"
+
+          echo "Accepting Android SDK licenses..."
+          set +o pipefail
+          LICENSE_RC=0
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || LICENSE_RC=$?
+          set -o pipefail
+          if [ "$LICENSE_RC" -ne 0 ] && [ "$LICENSE_RC" -ne 141 ]; then
+            echo "::warning::sdkmanager --licenses exited with code $LICENSE_RC; attempting install anyway"
+          fi
+
+          REQUIRED_PACKAGES=(
+            "platform-tools"
+            "platforms;android-37.0"
+            "build-tools;37.0.0"
+          )
+
+          echo "Installing required SDK packages: ${REQUIRED_PACKAGES[*]}"
+          if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" --verbose --install "${REQUIRED_PACKAGES[@]}"; then
+            echo "::error::Failed to install required Android SDK packages. Printing diagnostics..."
+            echo "--- SDK root contents ---"
+            ls -la "$SDK_ROOT" || true
+            ls -la "$SDK_ROOT/platforms" || true
+            ls -la "$SDK_ROOT/build-tools" || true
+            echo "--- Available API 37 / build-tools 37 packages ---"
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>&1 | grep -iE 'android-37|build-tools;37|platform-tools' || true
+            echo "--- Retrying with --channel=1 (beta/preview fallback) ---"
+            if ! "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=1 --verbose --install "${REQUIRED_PACKAGES[@]}"; then
+              echo "::error::SDK installation failed on both stable and preview channels."
+              exit 1
+            fi
+          fi
+
+          echo "Installed SDK platforms:"
+          ls -la "$SDK_ROOT/platforms"
+          echo "Installed SDK build-tools:"
+          ls -la "$SDK_ROOT/build-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -54,7 +129,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Verify debug APK exists
         run: |
