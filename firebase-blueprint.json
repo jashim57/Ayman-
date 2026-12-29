@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account record containing PII (email, international phone number, FCM token, RBAC role).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string", "description": "User full display name (1-60 chars)." },
+        "handle": { "type": "string", "description": "Unique lowercase handle without spaces (3-30 chars)." },
+        "email": { "type": "string", "description": "Google account email (private)." },
+        "phoneNumber": { "type": "string", "description": "Optional international E.164 phone number." },
+        "countryCode": { "type": "string", "description": "Dialing country code such as +880." },
+        "bio": { "type": "string", "description": "Short status bio (0-160 chars)." },
+        "avatarUrl": { "type": "string", "description": "Optional avatar photo URL." },
+        "fcmToken": { "type": "string", "description": "Optional FCM registration token." },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "Access role; users cannot self-promote." },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"], "description": "Moderation status." },
+        "discoverable": { "type": "boolean", "description": "Whether the user appears in the directory." },
+        "online": { "type": "boolean", "description": "Live presence flag." },
+        "lastSeen": { "type": "string", "format": "date-time", "description": "Server timestamp of last activity." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written once at creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of latest update." }
+      },
+      "required": ["userId", "displayName", "handle", "countryCode", "role", "accountStatus", "discoverable", "online", "createdAt", "updatedAt"]
+    },
+    "DirectoryProfile": {
+      "title": "DirectoryProfile",
+      "description": "Public-to-authenticated minimal directory card with no raw PII (no email or phone number).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "handle": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "discoverable": { "type": "boolean" },
+        "online": { "type": "boolean" },
+        "lastSeen": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "handle", "countryCode", "discoverable", "online", "createdAt", "updatedAt"]
+    },
+    "ContactEntry": {
+      "title": "ContactEntry",
+      "description": "Saved contact under a user's private contacts subcollection.",
+      "type": "object",
+      "properties": {
+        "contactUid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "handle": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["contactUid", "displayName", "handle", "countryCode", "createdAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "Blocked user entry under a user's private blocked subcollection.",
+      "type": "object",
+      "properties": {
+        "blockedUid": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockedUid", "createdAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "Private 1:1 conversation between exactly two participants.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array", "description": "Exactly 2 sorted Firebase Auth UIDs." },
+        "participantNames": { "type": "object", "description": "Map of UID to display name." },
+        "lastMessageText": { "type": "string" },
+        "lastMessageType": { "type": "string", "enum": ["text", "image", "voice", "call"] },
+        "lastSenderUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "participantNames", "lastMessageText", "lastMessageType", "lastSenderUid", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a private 1:1 chat thread.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "participantUids": { "type": "array", "description": "Denormalized pair of UIDs for flat rule evaluation." },
+        "type": { "type": "string", "enum": ["text", "image", "voice"] },
+        "text": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "senderUid", "participantUids", "type", "text", "createdAt", "updatedAt"]
+    },
+    "CallSession": {
+      "title": "CallSession",
+      "description": "WebRTC signaling session and call history record between caller and callee.",
+      "type": "object",
+      "properties": {
+        "callerUid": { "type": "string" },
+        "calleeUid": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "callerName": { "type": "string" },
+        "calleeName": { "type": "string" },
+        "callType": { "type": "string", "enum": ["voice", "video"] },
+        "status": { "type": "string", "enum": ["ringing", "accepted", "rejected", "ended", "missed"] },
+        "offerSdp": { "type": "string" },
+        "answerSdp": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["callerUid", "calleeUid", "participantUids", "callerName", "calleeName", "callType", "status", "durationSeconds", "createdAt", "updatedAt"]
+    },
+    "IceCandidateRecord": {
+      "title": "IceCandidateRecord",
+      "description": "WebRTC ICE candidate exchanged via Firestore signaling subcollection.",
+      "type": "object",
+      "properties": {
+        "callId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "sdpMid": { "type": "string" },
+        "sdpMLineIndex": { "type": "integer" },
+        "sdp": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["callId", "senderUid", "participantUids", "sdpMLineIndex", "sdp", "createdAt"]
+    },
+    "UserReport": {
+      "title": "UserReport",
+      "description": "Moderation report filed by a user against another account.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "reportedUid": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "reviewed", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "reportedUid", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-provisioned admin role marker document (no client writes).",
+      "type": "object",
+      "properties": {
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": []
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private profile documents scoped strictly to owner and verified admins."
+    },
+    "/directory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryProfile" },
+      "description": "Discoverable non-PII user cards for contacts lookup and presence."
+    },
+    "/users/{userId}/contacts/{contactUid}": {
+      "schema": { "$ref": "#/entities/ContactEntry" },
+      "description": "Owner-isolated saved contact entries."
+    },
+    "/users/{userId}/blocked/{blockedUid}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Owner-isolated blocked user entries."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Private 1:1 conversations restricted to the 2 participant UIDs."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages within a 1:1 chat with denormalized participantUids."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallSession" },
+      "description": "WebRTC call signaling records and call history."
+    },
+    "/calls/{callId}/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidateRecord" },
+      "description": "ICE candidates exchanged during WebRTC negotiation."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/UserReport" },
+      "description": "Abuse reports readable by reporter or admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Read-only admin role markers provisioned outside client SDK."
+    }
+  }
+}

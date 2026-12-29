@@ -1,0 +1,6 @@
+{
+  "name": "Ayman Call",
+  "description": "Real-time messaging, voice, and video calling app with international phone profiles, contacts, call history, admin dashboard, English/Bengali support, and light/dark themes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

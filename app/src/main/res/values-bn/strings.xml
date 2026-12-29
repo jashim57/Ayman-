@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">আইমান কল</string>
+    <string name="notif_channel_calls_name">ইনকামিং কল</string>
+    <string name="notif_channel_calls_desc">ইনকামিং ভয়েস ও ভিডিও কলের সতর্কতা</string>
+    <string name="notif_channel_messages_name">বার্তা</string>
+    <string name="notif_channel_messages_desc">নতুন চ্যাট বার্তার বিজ্ঞপ্তি</string>
+    <string name="incoming_voice_call">ইনকামিং ভয়েস কল</string>
+    <string name="incoming_video_call">ইনকামিং ভিডিও কল</string>
+    <string name="action_accept">গ্রহণ করুন</string>
+    <string name="action_decline">কেটে দিন</string>
+</resources>

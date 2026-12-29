@@ -1,0 +1,50 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Global default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isChatParticipant(chatId) {
+      return isSignedIn() && chatId.matches('^.*' + request.auth.uid + '.*$');
+    }
+
+    // Chat image attachments (max 10 MB, images only)
+    match /chats/{chatId}/images/{fileName} {
+      allow read: if isChatParticipant(chatId);
+      allow write: if isChatParticipant(chatId)
+                   && request.resource != null
+                   && request.resource.size <= 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+      allow delete: if false;
+    }
+
+    // Chat voice message attachments (max 5 MB, audio only)
+    match /chats/{chatId}/voice/{fileName} {
+      allow read: if isChatParticipant(chatId);
+      allow write: if isChatParticipant(chatId)
+                   && request.resource != null
+                   && request.resource.size <= 5 * 1024 * 1024
+                   && (request.resource.contentType.matches('audio/.*')
+                       || request.resource.contentType == 'video/mp4');
+      allow delete: if false;
+    }
+
+    // User profile avatars (max 3 MB, images only)
+    match /avatars/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+                   && request.auth.uid == userId
+                   && request.resource != null
+                   && request.resource.size <= 3 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+  }
+}
